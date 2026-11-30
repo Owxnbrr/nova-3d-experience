@@ -1,0 +1,1 @@
+{"name":"nova-video","private":true,"type":"module","description":"Renders the NOVA presentation video, frame by frame, from the running site","dependencies":{"puppeteer-core":"^24.43.1"}}

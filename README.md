@@ -74,6 +74,25 @@ L'aperçu de partage (`opengraph-image.png`) y prend automatiquement l'adresse p
 Sur un autre hébergeur, définir `NEXT_PUBLIC_SITE_URL` (par exemple `https://nova.example.com`) pour que
 LinkedIn et les autres réseaux trouvent l'image.
 
+## Vidéo de présentation
+
+`tools/video/render.mjs` filme le site image par image : l'horloge de la page est virtuelle et avance
+d'exactement 1/60 s par image, le script scrolle, fait tourner le casque, change les finitions et grave les
+plaques selon un scénario fixe, incruste des titres dans le style du site et assemble le tout avec ffmpeg.
+La vidéo est parfaitement fluide quelle que soit la machine.
+
+Prérequis : Google Chrome et ffmpeg (`winget install Gyan.FFmpeg`).
+
+```bash
+npm install --prefix tools/video
+npm run build && npm run start -- -p 3001     # dans un autre terminal
+node tools/video/render.mjs --format portrait  # video/nova-4x5.mp4 (1080 × 1350)
+node tools/video/render.mjs --format wide      # video/nova-16x9.mp4 (1920 × 1080)
+```
+
+`--stills 5,19,37` produit des images de contrôle au lieu de la vidéo. Le scénario (défilement, titres,
+actions) se règle en haut du fichier.
+
 ## Modèle .glb personnalisé (optionnel)
 
 1. Exporter le modèle en `.glb` dans `public/models/` (environ 2,6 unités de large, centré, face avant vers +Z).

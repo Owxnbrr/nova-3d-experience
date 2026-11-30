@@ -4,5 +4,7 @@ out
 .env*
 .DS_Store
 *.tsbuildinfo
+# Rendered videos and stills (tools/video/render.mjs)
+/video/
 # Local Claude Code configuration (machine-specific paths)
 .claude/
