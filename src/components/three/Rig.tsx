@@ -96,10 +96,14 @@ export default function Rig({ children }: { children: ReactNode }) {
     const still = stage.reducedMotion;
     const cam = camera as THREE.PerspectiveCamera;
 
-    // --- Responsive framing: portrait screens get the product higher and further away
+    // --- Responsive framing. When the screen is not wide enough to put the copy beside the product
+    // (phones, tablets, near-square windows), the copy stacks under it: the product is centred,
+    // higher and further away. Same rule as the stacked layout in globals.css.
     const aspect = size.width / size.height;
-    const portrait = aspect < 0.85;
-    const distMul = portrait ? Math.max(1, 0.98 / aspect) : aspect < 1.25 ? 1.14 : 1;
+    const stacked = size.width <= 760 || aspect < 1.5;
+    // landscape screens give the copy less height: the product sits a little higher and smaller
+    const wide = aspect > 1;
+    const distMul = stacked ? Math.max(0.98 / aspect, wide ? 2 : 1.8) : 1;
     const dist = (r.dist + intro.dolly) * distMul;
 
     // --- Parallax: the camera leans gently towards the mouse (never while dragging)
@@ -132,8 +136,8 @@ export default function Rig({ children }: { children: ReactNode }) {
     }
     cam.lookAt(look);
 
-    const offX = portrait ? 0 : -r.side * 0.2 * size.width;
-    const offY = (portrait ? 0.17 + r.lift * 0.5 : r.lift) * size.height;
+    const offX = stacked ? 0 : -r.side * 0.2 * size.width;
+    const offY = (stacked ? (wide ? 0.2 : 0.17) + r.lift * 0.5 : r.lift) * size.height;
     const v = view.current;
     if (Math.abs(v.x - offX) > 0.5 || Math.abs(v.y - offY) > 0.5 || v.w !== size.width || v.h !== size.height) {
       cam.setViewOffset(size.width, size.height, offX, offY, size.width, size.height);

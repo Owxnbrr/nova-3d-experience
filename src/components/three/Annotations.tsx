@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
@@ -60,6 +60,20 @@ function verticalBox(out: Box, p: Point, up: boolean, size: Size, len: number, g
   return out;
 }
 
+/** Screen box of a copy block, padded; far off screen when there is none */
+function copyBox(out: Box, el: HTMLElement | null) {
+  if (!el) {
+    out.x0 = out.x1 = out.y0 = out.y1 = -1e5;
+    return out;
+  }
+  const r = el.getBoundingClientRect();
+  out.x0 = r.left - GAP;
+  out.x1 = r.right + GAP;
+  out.y0 = r.top - GAP;
+  out.y1 = r.bottom + GAP;
+  return out;
+}
+
 function measure(els: Array<HTMLDivElement | null>): Size[] {
   return els.map((el) => {
     const text = el?.lastElementChild as HTMLElement | null | undefined;
@@ -95,13 +109,23 @@ export default function Annotations() {
     point: { x: 0, y: 0 } as Point,
     points: TECH.map((): Point => ({ x: 0, y: 0 })),
     order: TECH.map((_, i) => i),
-    boxes: TECH.map((): Box => ({ x0: 0, x1: 0, y0: 0, y1: 0 })),
+    boxes: [...TECH, null].map((): Box => ({ x0: 0, x1: 0, y0: 0, y1: 0 })),
     probe: { x0: 0, x1: 0, y0: 0, y1: 0 } as Box,
     levels: TECH.map(() => 0),
-    designBoxes: DESIGN.map((): Box => ({ x0: 0, x1: 0, y0: 0, y1: 0 })),
+    techHidden: TECH.map(() => false),
+    designBoxes: [...DESIGN, null].map((): Box => ({ x0: 0, x1: 0, y0: 0, y1: 0 })),
     designHidden: DESIGN.map(() => false),
+    // The chapter's copy block: labels keep clear of it (slot 0 of the box lists)
+    copies: { design: null as HTMLElement | null, tech: null as HTMLElement | null },
     sizes: { width: 0, design: [] as Size[], tech: [] as Size[] },
   });
+
+  useEffect(() => {
+    scratch.current.copies = {
+      design: document.querySelector<HTMLElement>("#design .copy"),
+      tech: document.querySelector<HTMLElement>("#technology .copy"),
+    };
+  }, []);
 
   useFrame(() => {
     const r = stage.rig;
@@ -137,12 +161,13 @@ export default function Annotations() {
     const inFrame = (p: Point) => p.x >= GAP && p.x <= size.width - GAP && p.y >= GAP && p.y <= size.height - GAP;
 
     // --- Design tour: each label keeps its preferred side unless it would leave the screen,
-    // and stays hidden while it has room on neither side or would cover an earlier label
+    // and stays hidden while it has room on neither side or would cover the copy or an earlier label
     if (r.annot <= 0) design.current.forEach((el) => apply(el, 0));
     else {
       const { design: dims } = sizes();
       const line = (mobile ? 28 : 56) + 2 * DOT;
-      let placed = 0;
+      copyBox(s.designBoxes[0], s.copies.design);
+      let placed = 1;
       DESIGN.forEach((a, i) => {
         const el = design.current[i];
         const g = designGroups.current[i];
@@ -178,7 +203,8 @@ export default function Annotations() {
       });
     }
 
-    // --- Exploded view: each label takes the shortest leader that keeps it clear of the others
+    // --- Exploded view: each label takes the shortest leader that keeps it clear of the copy and
+    // of the other labels; with no such length, it stays hidden
     if (r.techAnnot > 0) {
       const { tech: dims } = sizes();
       const base = mobile ? 14 : 24;
@@ -187,7 +213,8 @@ export default function Annotations() {
         if (g) project(g, s.points[i]);
       });
       s.order.sort((a, b) => s.points[a].x - s.points[b].x);
-      let placed = 0;
+      copyBox(s.boxes[0], s.copies.tech);
+      let placed = 1;
       for (let k = 0; k < s.order.length; k++) {
         const i = s.order[k];
         const el = tech.current[i];
@@ -195,15 +222,17 @@ export default function Annotations() {
         if (!el || !dim) continue;
         const up = TECH[i].dir === "up";
         const step = dim.h + GAP;
-        let level = LEVELS - 1;
+        let level = -1;
         for (let l = 0; l < LEVELS; l++) {
-          // shortening the leader requires a clear margin, so a label does not hop between two lengths
-          const grow = l < s.levels[i] ? 6 : 0;
+          // shortening the leader (or showing a hidden label) requires a clear margin, so nothing flickers
+          const grow = l < s.levels[i] || s.techHidden[i] ? 6 : 0;
           if (!overlaps(verticalBox(s.probe, s.points[i], up, dim, base + l * step, grow), s.boxes, placed)) {
             level = l;
             break;
           }
         }
+        s.techHidden[i] = level < 0;
+        if (level < 0) continue;
         s.levels[i] = level;
         verticalBox(s.boxes[placed++], s.points[i], up, dim, base + level * step, 0);
         const len = String(base + level * step);
@@ -226,7 +255,8 @@ export default function Annotations() {
         // right cup: local +Z points to world +X
         g.position.set(CUP.x + part.z + travel, CUP.y + MODEL_OFFSET_Y + slider + edge, 0);
       }
-      apply(tech.current[i], r.techAnnot > 0 && inFrame(s.points[i]) ? fade(r.techAnnot, i, 0.1, 0.35) : 0);
+      const shown = r.techAnnot > 0 && !s.techHidden[i] && inFrame(s.points[i]);
+      apply(tech.current[i], shown ? fade(r.techAnnot, i, 0.1, 0.35) : 0);
     });
   });
 

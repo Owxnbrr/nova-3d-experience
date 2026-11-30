@@ -316,6 +316,18 @@ kbd {
   .specs { gap: 28px; }
 }
 
+/* Stacked layout: the copy sits under the product instead of beside it, on phones and on any screen
+   not wide enough for both side by side (tablets, near-square windows). Rig.tsx frames the 3D the same way. */
+@media (max-width: 760px), (max-aspect-ratio: 3/2) {
+  .sticky, .stickyBottom { align-items: flex-end; padding: var(--header) var(--gutter) 72px; }
+  .sticky::before {
+    content: ""; position: absolute; inset: 45% 0 0 0; pointer-events: none;
+    background: linear-gradient(0deg, rgba(10, 12, 12, 0.92) 30%, rgba(10, 12, 12, 0));
+  }
+  .copy, .copyCenter { position: relative; max-width: 640px; margin: 0; }
+  .copyCenter { text-align: left; align-items: flex-start; }
+}
+
 @media (max-width: 760px) {
   :root { --gutter: 20px; --header: 56px; }
   .header { gap: 16px; }
@@ -328,13 +340,7 @@ kbd {
   .navOpen { display: flex; }
   .nav a { height: 44px; font-size: 15px; }
 
-  .sticky, .stickyBottom { align-items: flex-end; padding: var(--header) var(--gutter) 72px; }
-  .sticky::before {
-    content: ""; position: absolute; inset: 45% 0 0 0; pointer-events: none;
-    background: linear-gradient(0deg, rgba(10, 12, 12, 0.92) 30%, rgba(10, 12, 12, 0));
-  }
-  .copy, .copyCenter { position: relative; max-width: none; }
-  .copyCenter { text-align: left; align-items: flex-start; }
+  .copy, .copyCenter { max-width: none; }
   .heroLogo { font-size: 30vw; }
   .lead { margin: 20px 0 24px; font-size: 16px; line-height: 24px; }
   .title { font-size: clamp(40px, 11vw, 56px); margin-bottom: 16px; }
